@@ -8,10 +8,18 @@ export function Layout() {
     <div className="app-shell">
       <header className="topbar">
         <div className="row">
-          <NavLink to="/services" className="topbar-brand">
-            BlastRadius
+          <NavLink to="/" className="topbar-brand">
+            <span className="brand-dot" aria-hidden="true" />
+            <span>BlastRadius</span>
           </NavLink>
           <nav className="nav-links" aria-label="Main navigation">
+            <NavLink
+              to="/"
+              end
+              className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+            >
+              Overview
+            </NavLink>
             <NavLink
               to="/services"
               className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}

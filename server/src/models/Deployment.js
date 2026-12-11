@@ -47,6 +47,18 @@ const deploymentSchema = new mongoose.Schema(
       ref: 'User',
       default: null,
     },
+    approvedAt: {
+      type: Date,
+      default: null,
+    },
+    deployedAt: {
+      type: Date,
+      default: null,
+    },
+    rolledBackAt: {
+      type: Date,
+      default: null,
+    },
     status: {
       type: String,
       enum: ['pending', 'approved', 'rejected', 'deployed', 'rolled_back'],

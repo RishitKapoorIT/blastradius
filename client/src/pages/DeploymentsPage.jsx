@@ -4,8 +4,19 @@ import { deploymentsApi } from '../api/client.js';
 import { RiskBadge } from '../components/RiskBadge.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 
+function formatTime(value) {
+  if (!value) return null;
+  return new Date(value).toLocaleString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
 export function DeploymentsPage() {
   const { user } = useAuth();
+  const isApprover = user?.role === 'approver';
   const [deployments, setDeployments] = useState([]);
   const [statusFilter, setStatusFilter] = useState('');
   const [loading, setLoading] = useState(true);
@@ -48,7 +59,9 @@ export function DeploymentsPage() {
         <div>
           <h1 className="page-title">Deployments</h1>
           <p className="muted" style={{ margin: '0.25rem 0 0' }}>
-            Review blast-radius snapshots, approve gated changes, and track rollouts.
+            {isApprover
+              ? 'Approve or reject pending releases, and deploy or roll back approved changes.'
+              : 'Track release approvals, deploy approved releases, or roll back live changes.'}
           </p>
         </div>
       </div>
@@ -93,15 +106,18 @@ export function DeploymentsPage() {
                 <th>Service & Version</th>
                 <th>Risk Snapshot</th>
                 <th>Status</th>
-                <th>Requested / Approved By</th>
+                <th>Requested / Approved</th>
+                <th>Timestamps</th>
                 <th>Actions</th>
               </tr>
             </thead>
             <tbody>
               {deployments.map((dep) => {
                 const isSelf = dep.requestedBy?._id === user?.id;
-                const canApprove =
-                  dep.status === 'pending' && user?.role === 'approver' && !isSelf;
+                const canApprove = dep.status === 'pending' && isApprover && !isSelf;
+                const requestedTime = formatTime(dep.createdAt);
+                const deployedTime = formatTime(dep.deployedAt);
+                const rolledBackTime = formatTime(dep.rolledBackAt);
 
                 return (
                   <tr key={dep._id}>
@@ -135,8 +151,17 @@ export function DeploymentsPage() {
                       <div>Req: {dep.requestedBy?.name || '—'}</div>
                       {dep.approvedBy && (
                         <div className="muted" style={{ fontSize: '0.82rem' }}>
-                          By: {dep.approvedBy.name}
+                          Approved by: {dep.approvedBy.name}
                         </div>
+                      )}
+                    </td>
+                    <td>
+                      <div className="timestamp">Req: {requestedTime || '—'}</div>
+                      {deployedTime && (
+                        <div className="timestamp">Deployed: {deployedTime}</div>
+                      )}
+                      {rolledBackTime && (
+                        <div className="timestamp">Rolled back: {rolledBackTime}</div>
                       )}
                     </td>
                     <td>
@@ -162,9 +187,15 @@ export function DeploymentsPage() {
                           </>
                         )}
 
-                        {dep.status === 'pending' && user?.role === 'approver' && isSelf && (
+                        {dep.status === 'pending' && isApprover && isSelf && (
                           <span className="muted" style={{ fontSize: '0.8rem' }}>
                             Self-approval blocked
+                          </span>
+                        )}
+
+                        {dep.status === 'pending' && !isApprover && (
+                          <span className="muted" style={{ fontSize: '0.8rem' }}>
+                            Awaiting approver
                           </span>
                         )}
 

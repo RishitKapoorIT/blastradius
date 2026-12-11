@@ -3,8 +3,11 @@ import { Link } from 'react-router-dom';
 import { servicesApi } from '../api/client.js';
 import { RiskBadge } from '../components/RiskBadge.jsx';
 import { ServiceForm } from '../components/ServiceForm.jsx';
+import { useAuth } from '../context/AuthContext.jsx';
 
 export function ServicesPage() {
+  const { user } = useAuth();
+  const isDeveloper = user?.role === 'developer';
   const [services, setServices] = useState([]);
   const [search, setSearch] = useState('');
   const [tier, setTier] = useState('');
@@ -65,20 +68,30 @@ export function ServicesPage() {
         <div>
           <h1 className="page-title">Services</h1>
           <p className="muted" style={{ margin: '0.25rem 0 0' }}>
-            Register services, map dependencies, and inspect blast radius.
+            {isDeveloper
+              ? 'Register services, map dependencies, and inspect blast radius.'
+              : 'Read-only service catalog. Inspect any service to review its blast radius.'}
           </p>
         </div>
-        <button
-          type="button"
-          className="btn btn-primary"
-          onClick={() => {
-            setEditingService(null);
-            setShowForm(true);
-          }}
-        >
-          + New Service
-        </button>
+        {isDeveloper && (
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => {
+              setEditingService(null);
+              setShowForm(true);
+            }}
+          >
+            + New Service
+          </button>
+        )}
       </div>
+
+      {!isDeveloper && (
+        <div className="alert alert-info">
+          Viewing as <strong>Approver</strong> (read-only). Service creation, editing, and deletion are restricted to developers.
+        </div>
+      )}
 
       {error && (
         <div className="alert alert-error" role="alert">
@@ -172,23 +185,26 @@ export function ServicesPage() {
                   <td>
                     <div className="row">
                       <Link to={`/services/${svc._id}`} className="btn">
-                        Impact
+                        Inspect Impact
                       </Link>
-                      <button
-                        type="button"
-                        className="btn"
-                        onClick={() => handleEdit(svc)}
-                        style={{ marginRight: '0.5rem' }}
-                      >
-                        Edit
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-danger"
-                        onClick={() => handleDelete(svc._id, svc.name)}
-                      >
-                        Delete
-                      </button>
+                      {isDeveloper && (
+                        <>
+                          <button
+                            type="button"
+                            className="btn"
+                            onClick={() => handleEdit(svc)}
+                          >
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-danger"
+                            onClick={() => handleDelete(svc._id, svc.name)}
+                          >
+                            Delete
+                          </button>
+                        </>
+                      )}
                     </div>
                   </td>
                 </tr>

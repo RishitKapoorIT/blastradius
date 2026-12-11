@@ -115,6 +115,7 @@ describe('Deployments & Approval Gates API', () => {
       .send({ status: 'deployed' });
     expect(deployed.status).toBe(200);
     expect(deployed.body.deployment.status).toBe('deployed');
+    expect(deployed.body.deployment.deployedAt).toBeTruthy();
 
     const rolledBack = await request(app)
       .patch(`/api/deployments/${depId}/status`)
@@ -122,6 +123,7 @@ describe('Deployments & Approval Gates API', () => {
       .send({ status: 'rolled_back' });
     expect(rolledBack.status).toBe(200);
     expect(rolledBack.body.deployment.status).toBe('rolled_back');
+    expect(rolledBack.body.deployment.rolledBackAt).toBeTruthy();
 
     // Service with existing deployments cannot be deleted
     const deleteBlocked = await request(app)

@@ -82,6 +82,7 @@ export async function createDeployment(req, res, next) {
       version,
       summary,
       requestedBy: req.user._id,
+      approvedAt: initialStatus === 'approved' ? new Date() : null,
       status: initialStatus,
       impact: toImpactSnapshot(impact),
     });
@@ -127,6 +128,15 @@ export async function updateDeploymentStatus(req, res, next) {
         );
       }
       deployment.approvedBy = req.user._id;
+      if (nextStatus === 'approved') {
+        deployment.approvedAt = new Date();
+      }
+    }
+
+    if (nextStatus === 'deployed') {
+      deployment.deployedAt = new Date();
+    } else if (nextStatus === 'rolled_back') {
+      deployment.rolledBackAt = new Date();
     }
 
     deployment.status = nextStatus;

@@ -12,7 +12,7 @@ export function LoginPage() {
   const [submitting, setSubmitting] = useState(false);
 
   if (user) {
-    return <Navigate to="/services" replace />;
+    return <Navigate to="/" replace />;
   }
 
   async function handleSubmit(e) {
@@ -37,10 +37,13 @@ export function LoginPage() {
     <div className="auth-wrapper">
       <div className="card auth-card stack">
         <div>
-          <h1 className="page-title">BlastRadius</h1>
-          <p className="muted" style={{ margin: '0.25rem 0 0' }}>
+          <div className="row" style={{ gap: '0.5rem' }}>
+            <span className="brand-dot" aria-hidden="true" />
+            <h1 className="page-title">BlastRadius</h1>
+          </div>
+          <p className="muted" style={{ margin: '0.3rem 0 0', fontSize: '0.92rem' }}>
             {mode === 'login'
-              ? 'Sign in to manage services and deployment gates.'
+              ? 'Sign in to inspect service impact and manage deployment gates.'
               : 'Create a developer account.'}
           </p>
         </div>
@@ -116,6 +119,14 @@ export function LoginPage() {
             ? 'Need an account? Register'
             : 'Already have an account? Sign In'}
         </button>
+
+        {mode === 'login' && (
+          <div className="alert alert-info" style={{ fontSize: '0.82rem' }}>
+            <strong>Demo accounts</strong> (password: <code>password123</code>)
+            <div>Developer: <code>dev@blastradius.dev</code></div>
+            <div>Approver: <code>approver@blastradius.dev</code></div>
+          </div>
+        )}
       </div>
     </div>
   );

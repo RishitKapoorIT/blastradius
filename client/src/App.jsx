@@ -2,6 +2,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext.jsx';
 import { Layout } from './components/Layout.jsx';
 import { LoginPage } from './pages/LoginPage.jsx';
+import { OverviewPage } from './pages/OverviewPage.jsx';
 import { ServicesPage } from './pages/ServicesPage.jsx';
 import { ServiceDetailPage } from './pages/ServiceDetailPage.jsx';
 import { DeploymentsPage } from './pages/DeploymentsPage.jsx';
@@ -33,11 +34,12 @@ export default function App() {
               </ProtectedRoute>
             }
           >
+            <Route path="/" element={<OverviewPage />} />
             <Route path="/services" element={<ServicesPage />} />
             <Route path="/services/:id" element={<ServiceDetailPage />} />
             <Route path="/deployments" element={<DeploymentsPage />} />
           </Route>
-          <Route path="*" element={<Navigate to="/services" replace />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>
     </AuthProvider>

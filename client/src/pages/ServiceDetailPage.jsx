@@ -2,10 +2,13 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { deploymentsApi, servicesApi } from '../api/client.js';
 import { RiskBadge } from '../components/RiskBadge.jsx';
+import { useAuth } from '../context/AuthContext.jsx';
 
 export function ServiceDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const isDeveloper = user?.role === 'developer';
 
   const [service, setService] = useState(null);
   const [impact, setImpact] = useState(null);
@@ -175,43 +178,50 @@ export function ServiceDetailPage() {
         </div>
       </div>
 
-      <form className="card stack" onSubmit={handleRequestDeployment}>
-        <h2 style={{ margin: 0, fontSize: '1.1rem' }}>Request Deployment</h2>
-        <div className="grid-2">
-          <div className="field">
-            <label htmlFor="dep-version">Version</label>
-            <input
-              id="dep-version"
-              className="input"
-              required
-              value={version}
-              onChange={(e) => setVersion(e.target.value)}
-              placeholder="v1.4.0"
-            />
+      {isDeveloper ? (
+        <form className="card stack" onSubmit={handleRequestDeployment}>
+          <h2 style={{ margin: 0, fontSize: '1.1rem' }}>Request Deployment</h2>
+          <div className="grid-2">
+            <div className="field">
+              <label htmlFor="dep-version">Version</label>
+              <input
+                id="dep-version"
+                className="input"
+                required
+                value={version}
+                onChange={(e) => setVersion(e.target.value)}
+                placeholder="v1.4.0"
+              />
+            </div>
+            <div className="field">
+              <label htmlFor="dep-summary">Change Summary</label>
+              <input
+                id="dep-summary"
+                className="input"
+                maxLength={500}
+                value={summary}
+                onChange={(e) => setSummary(e.target.value)}
+                placeholder="Update token TTL validation"
+              />
+            </div>
           </div>
-          <div className="field">
-            <label htmlFor="dep-summary">Change Summary</label>
-            <input
-              id="dep-summary"
-              className="input"
-              maxLength={500}
-              value={summary}
-              onChange={(e) => setSummary(e.target.value)}
-              placeholder="Update token TTL validation"
-            />
+          <div className="row">
+            <button type="submit" className="btn btn-primary" disabled={deploying}>
+              {deploying ? 'Submitting...' : 'Submit Deployment Request'}
+            </button>
+            <span className="muted" style={{ fontSize: '0.85rem' }}>
+              {impact?.level === 'low'
+                ? 'Low risk: will be auto-approved.'
+                : 'Medium/High risk: requires an approver before deployment.'}
+            </span>
           </div>
+        </form>
+      ) : (
+        <div className="alert alert-info">
+          Signed in as <strong>Approver</strong>. Review pending deployment requests for this service on the{' '}
+          <Link to="/deployments">Deployments</Link> page.
         </div>
-        <div className="row">
-          <button type="submit" className="btn btn-primary" disabled={deploying}>
-            {deploying ? 'Submitting...' : 'Submit Deployment Request'}
-          </button>
-          <span className="muted" style={{ fontSize: '0.85rem' }}>
-            {impact?.level === 'low'
-              ? 'Low risk: will be auto-approved.'
-              : 'Medium/High risk: requires an approver before deployment.'}
-          </span>
-        </div>
-      </form>
+      )}
     </div>
   );
 }
