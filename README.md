@@ -1,5 +1,7 @@
 # BlastRadius
 
+**Live Demo:** https://blastradius-self.vercel.app
+
 **BlastRadius** is a MERN-stack service dependency registry, blast-radius analyzer, and deployment approval-gate tracker built for engineering and DevOps teams.
 
 Before deploying a change to a service, teams can see every direct and indirect downstream dependent that could be affected, compute a deterministic risk score, and enforce separation-of-duties approval gates for medium- and high-risk releases.
@@ -165,7 +167,12 @@ npm test
 
 ## Screenshots / Demo
 
-> Add screenshots of the Services table, Service Impact view, and Deployments approval workflow here before submission.
+- **Live Application:** https://blastradius-self.vercel.app
+- **Demo Accounts** (password: `password123`):
+  - Developer: `dev@blastradius.dev`
+  - Approver: `approver@blastradius.dev`
+
+> Add screenshots of the Overview dashboard, Services table, Service Impact view, and Deployments approval workflow here before final submission.
 
 ---
 
