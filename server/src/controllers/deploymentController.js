@@ -1,0 +1,140 @@
+import mongoose from 'mongoose';
+import { Deployment } from '../models/Deployment.js';
+import { Service } from '../models/Service.js';
+import { calculateImpact } from '../services/impact.js';
+
+const ALLOWED_TRANSITIONS = {
+  pending: ['approved', 'rejected'],
+  approved: ['deployed'],
+  deployed: ['rolled_back'],
+  rejected: [],
+  rolled_back: [],
+};
+
+const VALID_STATUSES = ['pending', 'approved', 'rejected', 'deployed', 'rolled_back'];
+
+function httpError(status, message, details = []) {
+  const err = new Error(message);
+  err.status = status;
+  err.details = details;
+  return err;
+}
+
+function populateDeployment(query) {
+  return query
+    .populate('service', 'name tier owner')
+    .populate('requestedBy', 'name email role')
+    .populate('approvedBy', 'name email role');
+}
+
+function toImpactSnapshot(impact) {
+  return {
+    direct: impact.direct.map((s) => ({ _id: s._id, name: s.name, tier: s.tier })),
+    indirect: impact.indirect.map((s) => ({ _id: s._id, name: s.name, tier: s.tier })),
+    score: impact.score,
+    level: impact.level,
+  };
+}
+
+export async function listDeployments(req, res, next) {
+  try {
+    const filter = {};
+    const { status, service } = req.query;
+
+    if (status && VALID_STATUSES.includes(status)) {
+      filter.status = status;
+    }
+
+    if (service) {
+      if (!mongoose.Types.ObjectId.isValid(service)) {
+        return next(httpError(400, 'Invalid service ID'));
+      }
+      filter.service = service;
+    }
+
+    const deployments = await populateDeployment(
+      Deployment.find(filter).sort({ createdAt: -1 })
+    );
+
+    return res.status(200).json({ deployments });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+export async function createDeployment(req, res, next) {
+  try {
+    const { serviceId, version, summary } = req.body;
+
+    const allServices = await Service.find()
+      .select('_id name tier owner dependsOn')
+      .lean();
+
+    const impact = calculateImpact(serviceId, allServices);
+    if (!impact) {
+      return next(httpError(404, 'Service not found'));
+    }
+
+    const initialStatus = impact.level === 'low' ? 'approved' : 'pending';
+
+    const created = await Deployment.create({
+      service: serviceId,
+      version,
+      summary,
+      requestedBy: req.user._id,
+      status: initialStatus,
+      impact: toImpactSnapshot(impact),
+    });
+
+    const deployment = await populateDeployment(Deployment.findById(created._id));
+    return res.status(201).json({ deployment });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+export async function updateDeploymentStatus(req, res, next) {
+  try {
+    const { id } = req.params;
+    const { status: nextStatus } = req.body;
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return next(httpError(400, 'Invalid deployment ID'));
+    }
+
+    const deployment = await Deployment.findById(id);
+    if (!deployment) {
+      return next(httpError(404, 'Deployment not found'));
+    }
+
+    const allowedNext = ALLOWED_TRANSITIONS[deployment.status] || [];
+    if (!allowedNext.includes(nextStatus)) {
+      return next(
+        httpError(
+          409,
+          `Cannot transition deployment from '${deployment.status}' to '${nextStatus}'`
+        )
+      );
+    }
+
+    if (nextStatus === 'approved' || nextStatus === 'rejected') {
+      if (req.user.role !== 'approver') {
+        return next(httpError(403, 'Only approvers can approve or reject deployments'));
+      }
+      if (deployment.requestedBy.toString() === req.user._id.toString()) {
+        return next(
+          httpError(403, 'Requesters cannot approve or reject their own deployment')
+        );
+      }
+      deployment.approvedBy = req.user._id;
+    }
+
+    deployment.status = nextStatus;
+    await deployment.save();
+
+    const populated = await populateDeployment(Deployment.findById(deployment._id));
+    return res.status(200).json({ deployment: populated });
+  } catch (error) {
+    return next(error);
+  }
+}
