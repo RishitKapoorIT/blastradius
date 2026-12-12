@@ -7,7 +7,7 @@ for (const key of ['MONGODB_URI', 'JWT_SECRET']) {
 
 export const env = {
   port: Number(process.env.PORT) || 5000,
-  mongoUri: process.env.MONGODB_URI,
-  jwtSecret: process.env.JWT_SECRET,
-  clientOrigin: process.env.CLIENT_ORIGIN || 'http://localhost:5173',
+  mongoUri: process.env.MONGODB_URI.trim(),
+  jwtSecret: process.env.JWT_SECRET.trim(),
+  clientOrigin: (process.env.CLIENT_ORIGIN || 'http://localhost:5173').trim(),
 };

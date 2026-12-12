@@ -2,7 +2,7 @@ import { connectDB } from '../server/src/config/db.js';
 import { createApp } from '../server/src/app.js';
 
 const app = createApp({
-  clientOrigin: process.env.CLIENT_ORIGIN || true,
+  clientOrigin: process.env.CLIENT_ORIGIN ? process.env.CLIENT_ORIGIN.trim() : true,
 });
 
 let connectionPromise = null;
