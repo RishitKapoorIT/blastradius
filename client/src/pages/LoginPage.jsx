@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
+import { useTheme } from '../context/ThemeContext.jsx';
 
 export function LoginPage() {
   const { user, login, register } = useAuth();
+  const { theme, toggleTheme } = useTheme();
   const [mode, setMode] = useState('login');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -37,9 +39,19 @@ export function LoginPage() {
     <div className="auth-wrapper">
       <div className="card auth-card stack">
         <div>
-          <div className="row" style={{ gap: '0.5rem' }}>
-            <img src="/logo.png" alt="BlastRadius" className="brand-logo" />
-            <h1 className="page-title">BlastRadius</h1>
+          <div className="row" style={{ justifyContent: 'space-between' }}>
+            <div className="row" style={{ gap: '0.5rem' }}>
+              <img src="/logo.png" alt="BlastRadius" className="brand-logo" />
+              <h1 className="page-title">BlastRadius</h1>
+            </div>
+            <button
+              type="button"
+              className="btn"
+              onClick={toggleTheme}
+              aria-label="Toggle color theme"
+            >
+              {theme === 'dark' ? 'Light' : 'Dark'}
+            </button>
           </div>
           <p className="muted" style={{ margin: '0.3rem 0 0', fontSize: '0.92rem' }}>
             {mode === 'login'

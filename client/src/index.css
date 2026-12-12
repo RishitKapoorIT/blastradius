@@ -7,6 +7,7 @@
   --muted: #52525b;
   --primary: #18181b;
   --primary-hover: #27272a;
+  --primary-text: #ffffff;
   --accent: #0f766e;
   --accent-soft: #ecfdf5;
   --danger: #b91c1c;
@@ -18,8 +19,38 @@
   --success: #15803d;
   --success-bg: #f0fdf4;
   --success-border: #bbf7d0;
+  --peer-bg: #eff6ff;
+  --peer-text: #1d4ed8;
+  --peer-border: #bfdbfe;
   --radius: 10px;
   --shadow: 0 1px 2px rgba(24, 24, 27, 0.05);
+}
+
+[data-theme='dark'] {
+  --bg: #141413;
+  --surface: #1d1d1b;
+  --surface-muted: #262623;
+  --border: #33332e;
+  --text: #f4f4f0;
+  --muted: #a1a19a;
+  --primary: #f4f4f0;
+  --primary-hover: #e4e4de;
+  --primary-text: #141413;
+  --accent: #2dd4bf;
+  --accent-soft: rgba(45, 212, 191, 0.12);
+  --danger: #fca5a5;
+  --danger-bg: rgba(239, 68, 68, 0.14);
+  --danger-border: rgba(239, 68, 68, 0.35);
+  --warning: #fcd34d;
+  --warning-bg: rgba(245, 158, 11, 0.14);
+  --warning-border: rgba(245, 158, 11, 0.35);
+  --success: #6ee7b7;
+  --success-bg: rgba(16, 185, 129, 0.14);
+  --success-border: rgba(16, 185, 129, 0.35);
+  --peer-bg: rgba(59, 130, 246, 0.15);
+  --peer-text: #93c5fd;
+  --peer-border: rgba(59, 130, 246, 0.35);
+  --shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
 }
 
 * {
@@ -308,12 +339,12 @@ code,
 .btn-primary {
   background: var(--primary);
   border-color: var(--primary);
-  color: #fff;
+  color: var(--primary-text);
 }
 
 .btn-primary:hover:not(:disabled) {
   background: var(--primary-hover);
-  color: #fff;
+  color: var(--primary-text);
 }
 
 .btn-danger {
@@ -379,9 +410,9 @@ code,
 }
 
 .badge-peer_review {
-  background: #eff6ff;
-  color: #1d4ed8;
-  border: 1px solid #bfdbfe;
+  background: var(--peer-bg);
+  color: var(--peer-text);
+  border: 1px solid var(--peer-border);
 }
 
 .alert {

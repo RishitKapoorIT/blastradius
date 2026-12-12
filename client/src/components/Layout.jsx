@@ -1,8 +1,10 @@
 import { NavLink, Outlet } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
+import { useTheme } from '../context/ThemeContext.jsx';
 
 export function Layout() {
   const { user, logout } = useAuth();
+  const { theme, toggleTheme } = useTheme();
 
   return (
     <div className="app-shell">
@@ -36,6 +38,14 @@ export function Layout() {
         </div>
 
         <div className="user-pill">
+          <button
+            type="button"
+            className="btn"
+            onClick={toggleTheme}
+            aria-label="Toggle color theme"
+          >
+            {theme === 'dark' ? 'Light' : 'Dark'}
+          </button>
           <span>{user?.name}</span>
           <span className="badge badge-role">{user?.role}</span>
           <button type="button" className="btn" onClick={logout}>

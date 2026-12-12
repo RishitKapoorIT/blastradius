@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { RiskBadge } from '../components/RiskBadge.jsx';
+import { useTheme } from '../context/ThemeContext.jsx';
 
 const DEMO_STORAGE_KEY = 'blastradius_demo_v1';
 
@@ -68,6 +69,7 @@ function loadDemoState() {
 }
 
 export function WelcomePage() {
+  const { theme, toggleTheme } = useTheme();
   const [demoState, setDemoState] = useState(loadDemoState);
   const [selectedId, setSelectedId] = useState(() => loadDemoState().services[0]?.id || 'auth');
   const [newName, setNewName] = useState('');
@@ -141,6 +143,14 @@ export function WelcomePage() {
           <span>BlastRadius</span>
         </Link>
         <div className="row">
+          <button
+            type="button"
+            className="btn"
+            onClick={toggleTheme}
+            aria-label="Toggle color theme"
+          >
+            {theme === 'dark' ? 'Light' : 'Dark'}
+          </button>
           <a href="#demo-sandbox" className="btn">
             Try Live Demo
           </a>

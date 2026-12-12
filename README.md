@@ -20,7 +20,7 @@ Before deploying a change to a service, teams can see every direct and indirect 
   - Supports two routing modes: **Direct to Approver** (`pending`, or auto-approved on `low` risk) or **Peer Developer Check First** (`peer_review → pending → approved | rejected → deployed → rolled_back`).
   - Records lifecycle timestamps (`createdAt`, `peerReviewedAt`, `approvedAt`, `deployedAt`, `rolledBackAt`).
   - **Role-Scoped CSV & PDF Export**: Developers export their own deployments; Approvers export all team deployments.
-  - Mobile- and tablet-responsive layout (`<= 768px`).
+  - **Light / Dark Theme & Responsive UI**: Persistent Light/Dark mode toggle and mobile-responsive layout (`<= 768px`).
 - **Authentication & Role-Based Access**
   - JWT-based authentication (`/api/auth/register`, `/api/auth/login`, `/api/auth/me`).
   - Public registration is locked to the `developer` role; `approver` accounts are seeded or provisioned separately.
@@ -178,6 +178,7 @@ npm test
 - **Demo Accounts** (password: `password123`):
   - Developer: `dev@blastradius.dev`
   - Approver: `approver@blastradius.dev`
+  - *Public demo. Data may be reset. Please use a throwaway password.*
 
 ### Welcome Page & Interactive Local Demo
 ![Welcome Page and Local Demo](docs/screenshots/01-welcome-demo.jpg)
@@ -239,6 +240,8 @@ During development, the **Code0 VS Code Extension (`frigga.code0`)** was used ac
 
 ## Known Limitations
 
+- **Login Rate Limiting**: Login attempts (`POST /api/auth/login`) are not rate-limited against brute-force retries.
+- **Email Enumeration on Registration**: `POST /api/auth/register` returns `409` when an email already exists, which reveals whether an email is registered.
 - **Dependency Graph Visualization**: Impact is displayed as structured Direct/Indirect lists and risk badges rather than an interactive node-edge canvas.
 - **Role Provisioning**: Public registration only creates `developer` accounts; `approver` accounts are created via `npm run seed` or directly in MongoDB.
 - **Pagination**: `GET /api/services` and `GET /api/deployments` return full filtered lists without cursor/page pagination (sufficient for small-to-medium service catalogs).

@@ -132,6 +132,8 @@ export async function updateDeploymentStatus(req, res, next) {
       );
     }
 
+    const updateFields = { status: nextStatus };
+
     if (deployment.status === 'peer_review') {
       if (req.user.role !== 'developer') {
         return next(httpError(403, 'Only peer developers can review this deployment'));
@@ -141,8 +143,8 @@ export async function updateDeploymentStatus(req, res, next) {
           httpError(403, 'Requesters cannot peer-review their own deployment')
         );
       }
-      deployment.peerReviewedBy = req.user._id;
-      deployment.peerReviewedAt = new Date();
+      updateFields.peerReviewedBy = req.user._id;
+      updateFields.peerReviewedAt = new Date();
     } else if (nextStatus === 'approved' || nextStatus === 'rejected') {
       if (req.user.role !== 'approver') {
         return next(httpError(403, 'Only approvers can approve or reject deployments'));
@@ -152,9 +154,9 @@ export async function updateDeploymentStatus(req, res, next) {
           httpError(403, 'Requesters cannot approve or reject their own deployment')
         );
       }
-      deployment.approvedBy = req.user._id;
+      updateFields.approvedBy = req.user._id;
       if (nextStatus === 'approved') {
-        deployment.approvedAt = new Date();
+        updateFields.approvedAt = new Date();
       }
     }
 
@@ -168,15 +170,24 @@ export async function updateDeploymentStatus(req, res, next) {
     }
 
     if (nextStatus === 'deployed') {
-      deployment.deployedAt = new Date();
+      updateFields.deployedAt = new Date();
     } else if (nextStatus === 'rolled_back') {
-      deployment.rolledBackAt = new Date();
+      updateFields.rolledBackAt = new Date();
     }
 
-    deployment.status = nextStatus;
-    await deployment.save();
+    const updated = await Deployment.findOneAndUpdate(
+      { _id: id, status: deployment.status },
+      { $set: updateFields },
+      { new: true }
+    );
 
-    const populated = await populateDeployment(Deployment.findById(deployment._id));
+    if (!updated) {
+      return next(
+        httpError(409, 'Deployment status was already updated by another request')
+      );
+    }
+
+    const populated = await populateDeployment(Deployment.findById(updated._id));
     return res.status(200).json({ deployment: populated });
   } catch (error) {
     return next(error);
