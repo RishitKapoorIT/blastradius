@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { servicesApi } from '../api/client.js';
+import { deploymentsApi, servicesApi } from '../api/client.js';
 
 export function ServiceForm({ onSave, onClose, editingService, services }) {
   const [name, setName] = useState('');
@@ -7,6 +7,10 @@ export function ServiceForm({ onSave, onClose, editingService, services }) {
   const [tier, setTier] = useState('standard');
   const [description, setDescription] = useState('');
   const [dependsOn, setDependsOn] = useState([]);
+  const [requestDeploy, setRequestDeploy] = useState(false);
+  const [deployVersion, setDeployVersion] = useState('v1.0.0');
+  const [deploySummary, setDeploySummary] = useState('');
+  const [reviewMode, setReviewMode] = useState('approver');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
@@ -23,6 +27,10 @@ export function ServiceForm({ onSave, onClose, editingService, services }) {
       setTier('standard');
       setDescription('');
       setDependsOn([]);
+      setRequestDeploy(false);
+      setDeployVersion('v1.0.0');
+      setDeploySummary('');
+      setReviewMode('approver');
     }
     setError('');
   }, [editingService]);
@@ -47,13 +55,21 @@ export function ServiceForm({ onSave, onClose, editingService, services }) {
           dependsOn,
         });
       } else {
-        await servicesApi.create({
+        const created = await servicesApi.create({
           name,
           owner,
           tier,
           description,
           dependsOn,
         });
+        if (requestDeploy && created?.service?._id) {
+          await deploymentsApi.create({
+            serviceId: created.service._id,
+            version: deployVersion,
+            summary: deploySummary,
+            reviewMode,
+          });
+        }
       }
       onSave();
     } catch (err) {
@@ -143,6 +159,66 @@ export function ServiceForm({ onSave, onClose, editingService, services }) {
               );
             })}
           </div>
+        </div>
+      )}
+
+      {!editingService && (
+        <div
+          className="stack"
+          style={{
+            padding: '0.85rem',
+            background: 'var(--surface-muted)',
+            borderRadius: '8px',
+            border: '1px solid var(--border)',
+          }}
+        >
+          <label className="checkbox-item" style={{ fontWeight: 600 }}>
+            <input
+              type="checkbox"
+              checked={requestDeploy}
+              onChange={(e) => setRequestDeploy(e.target.checked)}
+            />
+            <span>Also request initial deployment now</span>
+          </label>
+
+          {requestDeploy && (
+            <div className="grid-3">
+              <div className="field">
+                <label htmlFor="init-dep-version">Version</label>
+                <input
+                  id="init-dep-version"
+                  className="input"
+                  required={requestDeploy}
+                  value={deployVersion}
+                  onChange={(e) => setDeployVersion(e.target.value)}
+                  placeholder="v1.0.0"
+                />
+              </div>
+              <div className="field">
+                <label htmlFor="init-dep-mode">Approval Routing</label>
+                <select
+                  id="init-dep-mode"
+                  className="select"
+                  value={reviewMode}
+                  onChange={(e) => setReviewMode(e.target.value)}
+                >
+                  <option value="approver">Direct to Approver</option>
+                  <option value="peer_first">Peer Developer Check First</option>
+                </select>
+              </div>
+              <div className="field">
+                <label htmlFor="init-dep-summary">Summary</label>
+                <input
+                  id="init-dep-summary"
+                  className="input"
+                  maxLength={500}
+                  value={deploySummary}
+                  onChange={(e) => setDeploySummary(e.target.value)}
+                  placeholder="Initial release"
+                />
+              </div>
+            </div>
+          )}
         </div>
       )}
 

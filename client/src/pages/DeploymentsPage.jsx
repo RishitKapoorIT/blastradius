@@ -3,6 +3,10 @@ import { Link } from 'react-router-dom';
 import { deploymentsApi } from '../api/client.js';
 import { RiskBadge } from '../components/RiskBadge.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
+import {
+  exportDeploymentsCsv,
+  exportDeploymentsPdf,
+} from '../utils/exportDeployments.js';
 
 function formatTime(value) {
   if (!value) return null;
@@ -61,8 +65,26 @@ export function DeploymentsPage() {
           <p className="muted" style={{ margin: '0.25rem 0 0' }}>
             {isApprover
               ? 'Approve or reject pending releases, and deploy or roll back approved changes.'
-              : 'Track release approvals, deploy approved releases, or roll back live changes.'}
+              : 'Complete peer developer reviews, track approvals, deploy releases, or roll back.'}
           </p>
+        </div>
+        <div className="row">
+          <button
+            type="button"
+            className="btn"
+            disabled={deployments.length === 0}
+            onClick={() => exportDeploymentsCsv(deployments, user)}
+          >
+            {isApprover ? 'Export All CSV' : 'Export My CSV'}
+          </button>
+          <button
+            type="button"
+            className="btn"
+            disabled={deployments.length === 0}
+            onClick={() => exportDeploymentsPdf(deployments, user)}
+          >
+            {isApprover ? 'Save All PDF' : 'Save My PDF'}
+          </button>
         </div>
       </div>
 
@@ -83,6 +105,7 @@ export function DeploymentsPage() {
           aria-label="Filter deployments by status"
         >
           <option value="">All statuses</option>
+          <option value="peer_review">peer_review</option>
           <option value="pending">pending</option>
           <option value="approved">approved</option>
           <option value="rejected">rejected</option>
@@ -106,7 +129,7 @@ export function DeploymentsPage() {
                 <th>Service & Version</th>
                 <th>Risk Snapshot</th>
                 <th>Status</th>
-                <th>Requested / Approved</th>
+                <th>Review Trail</th>
                 <th>Timestamps</th>
                 <th>Actions</th>
               </tr>
@@ -114,6 +137,8 @@ export function DeploymentsPage() {
             <tbody>
               {deployments.map((dep) => {
                 const isSelf = dep.requestedBy?._id === user?.id;
+                const canPeerReview =
+                  dep.status === 'peer_review' && !isApprover && !isSelf;
                 const canApprove = dep.status === 'pending' && isApprover && !isSelf;
                 const requestedTime = formatTime(dep.createdAt);
                 const deployedTime = formatTime(dep.deployedAt);
@@ -149,9 +174,14 @@ export function DeploymentsPage() {
                     </td>
                     <td>
                       <div>Req: {dep.requestedBy?.name || '—'}</div>
+                      {dep.peerReviewedBy && (
+                        <div className="muted" style={{ fontSize: '0.82rem' }}>
+                          Peer: {dep.peerReviewedBy.name}
+                        </div>
+                      )}
                       {dep.approvedBy && (
                         <div className="muted" style={{ fontSize: '0.82rem' }}>
-                          Approved by: {dep.approvedBy.name}
+                          Approver: {dep.approvedBy.name}
                         </div>
                       )}
                     </td>
@@ -166,6 +196,39 @@ export function DeploymentsPage() {
                     </td>
                     <td>
                       <div className="row">
+                        {canPeerReview && (
+                          <>
+                            <button
+                              type="button"
+                              className="btn btn-success"
+                              disabled={busyId === dep._id}
+                              onClick={() => handleTransition(dep._id, 'pending')}
+                            >
+                              Peer Approve → Approver
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-danger"
+                              disabled={busyId === dep._id}
+                              onClick={() => handleTransition(dep._id, 'rejected')}
+                            >
+                              Reject
+                            </button>
+                          </>
+                        )}
+
+                        {dep.status === 'peer_review' && !isApprover && isSelf && (
+                          <span className="muted" style={{ fontSize: '0.8rem' }}>
+                            Awaiting peer developer
+                          </span>
+                        )}
+
+                        {dep.status === 'peer_review' && isApprover && (
+                          <span className="muted" style={{ fontSize: '0.8rem' }}>
+                            In peer review
+                          </span>
+                        )}
+
                         {canApprove && (
                           <>
                             <button

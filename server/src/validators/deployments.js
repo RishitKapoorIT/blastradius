@@ -13,8 +13,9 @@ export const createDeploymentSchema = z.object({
     .max(500, 'Summary must be 500 characters or fewer')
     .optional()
     .default(''),
+  reviewMode: z.enum(['approver', 'peer_first']).optional().default('approver'),
 });
 
 export const updateDeploymentStatusSchema = z.object({
-  status: z.enum(['approved', 'rejected', 'deployed', 'rolled_back']),
+  status: z.enum(['pending', 'approved', 'rejected', 'deployed', 'rolled_back']),
 });

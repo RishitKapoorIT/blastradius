@@ -10,10 +10,17 @@ Before deploying a change to a service, teams can see every direct and indirect 
 
 ## Features & Functionality
 
+- **Public Welcome Page & Interactive Local Demo (`/`)**
+  - Unauthenticated visitors land on an interactive Welcome page explaining why BlastRadius goes beyond single-repo GitHub PRs, with a `localStorage`-backed demo sandbox to test dependency graphs and risk scoring before signing in.
 - **Overview Dashboard & Role-Based UX (`developer` / `approver`)**
   - Role-aware `/` Overview front page with workspace stats, 3-step workflow guide, and recent deployments.
-  - **Developer**: creates/edits/deletes services, inspects blast radius, requests deployments, and triggers deploy/rollback.
+  - **Developer**: creates/edits/deletes services, inspects blast radius, requests deployments (directly while creating a service or from Service Detail), completes peer reviews for other developers, and triggers deploy/rollback on their own releases.
   - **Approver**: read-only service catalog and blast-radius inspection, approves/rejects pending releases, and can trigger deploy/rollback.
+- **Deployment Requests, Peer Pre-Check, Timestamps & Exports**
+  - Supports two routing modes: **Direct to Approver** (`pending`, or auto-approved on `low` risk) or **Peer Developer Check First** (`peer_review → pending → approved | rejected → deployed → rolled_back`).
+  - Records lifecycle timestamps (`createdAt`, `peerReviewedAt`, `approvedAt`, `deployedAt`, `rolledBackAt`).
+  - **Role-Scoped CSV & PDF Export**: Developers export their own deployments; Approvers export all team deployments.
+  - Mobile- and tablet-responsive layout (`<= 768px`).
 - **Authentication & Role-Based Access**
   - JWT-based authentication (`/api/auth/register`, `/api/auth/login`, `/api/auth/me`).
   - Public registration is locked to the `developer` role; `approver` accounts are seeded or provisioned separately.
@@ -178,7 +185,7 @@ npm test
 
 ## AI Development Experience (Code0)
 
-During development, the **Code0 VS Code Extension (`frigga.code0`)** was used across three targeted tasks:
+During development, the **Code0 VS Code Extension (`frigga.code0`)** was used across **5 targeted tasks** (including its specialized **Test Writer** and **Security Reviewer** agents):
 
 1. **Auth Edge-Case Review (`server/src/controllers/authController.js`, `server/src/middleware/auth.js`)**
    - *How Code0 helped*: Highlighted strict case-sensitive `Bearer ` prefix matching, generic `jwt.verify` error messages, and `requireRole()` edge cases.
@@ -192,8 +199,18 @@ During development, the **Code0 VS Code Extension (`frigga.code0`)** was used ac
 
 3. **Reusable `ServiceForm` Component Extraction (`client/src/components/ServiceForm.jsx`, `client/src/pages/ServicesPage.jsx`)**
    - *How Code0 helped*: Extracted the inline create form from `ServicesPage.jsx` into a reusable `ServiceForm` supporting both Create and Edit modes, pre-filling populated `dependsOn` IDs, and preventing self-selection in the dependency list.
-   - *Independently verified*: Inspected `ServiceForm.jsx` state reset/pre-fill logic and ran `npm run build` in `client/` to verify the Vite production bundle compiled cleanly (`50 modules transformed`).
+   - *Independently verified*: Inspected `ServiceForm.jsx` state reset/pre-fill logic and ran `npm run build` in `client/` to verify the Vite production bundle compiled cleanly.
    - *Outcome*: Clean, reusable Create/Edit service form wired into `ServicesPage.jsx`.
+
+4. **Peer-Review Workflow Tests — Code0 `Test Writer` (`server/tests/deployments.test.js`)**
+   - *How Code0 helped*: Added integration test coverage for `reviewMode: 'peer_first'`, verifying `peer_review` initial status, `403` blocks on self-peer-review and approver-peer-review, and forwarding `peer_review → pending → approved` by a second developer and approver.
+   - *Independently verified*: Ran Jest against `deployments.test.js` and confirmed all 4 deployment tests passed.
+   - *Outcome*: Verified two-stage peer-review + approver gate enforcement.
+
+5. **Deployment & Export Security Audit — Code0 `Security Reviewer` (`server/src/controllers/deploymentController.js`, `client/src/utils/exportDeployments.js`)**
+   - *How Code0 helped*: Audited authorization, state-machine transitions, CSV formula injection, and PDF HTML escaping. Confirmed `csvSafeCell` and `escapeHtml` were safe, and flagged two real server-side improvements: missing ownership/role guard on `deployed` transitions and unnecessary `email` exposure in populated user fields.
+   - *Independently verified*: Kept `GET /api/deployments` readable by developers so peer reviewers can see `peer_review` requests, while applying the requester-or-approver guard on `deployed`/`rolled_back` and removing `email` from `populateDeployment`.
+   - *Outcome*: Tightened `deploymentController.js` authorization and minimized PII in API responses.
 
 ---
 

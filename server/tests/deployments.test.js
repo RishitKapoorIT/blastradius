@@ -43,6 +43,106 @@ afterAll(async () => {
 });
 
 describe('Deployments & Approval Gates API', () => {
+  test('reviewMode peer_first: starts in peer_review, blocks requester and approver, allows another developer to forward it', async () => {
+    // Create a critical-tier service so the deployment is not auto-approved
+    const svc = await request(app)
+      .post('/api/services')
+      .set('Authorization', `Bearer ${devToken}`)
+      .send({ name: 'Payments', owner: 'Billing', tier: 'critical' });
+
+    // Create a second developer (peer) to forward the review
+    const dev2Res = await request(app).post('/api/auth/register').send({
+      name: 'Dev Two',
+      email: 'dev2@blastradius.test',
+      password: 'password123',
+    });
+    expect(dev2Res.status).toBe(201);
+    const dev2Token = dev2Res.body.token;
+
+    // Create deployment with reviewMode 'peer_first'
+    const created = await request(app)
+      .post('/api/deployments')
+      .set('Authorization', `Bearer ${devToken}`)
+      .send({
+        serviceId: svc.body.service._id,
+        version: 'v1.0.0',
+        summary: 'Peer-first deployment',
+        reviewMode: 'peer_first',
+      });
+
+    expect(created.status).toBe(201);
+    expect(created.body.deployment.status).toBe('peer_review');
+    expect(created.body.deployment.peerReviewedBy).toBeNull();
+
+    const depId = created.body.deployment._id;
+
+    // Requester (the deploying developer) cannot peer-review their own deployment
+    const selfReview = await request(app)
+      .patch(`/api/deployments/${depId}/status`)
+      .set('Authorization', `Bearer ${devToken}`)
+      .send({ status: 'pending' });
+    expect(selfReview.status).toBe(403);
+    expect(selfReview.body.error.message).toBe(
+      'Requesters cannot peer-review their own deployment'
+    );
+
+    // Approver cannot peer-review (only peer developers can)
+    const approverReview = await request(app)
+      .patch(`/api/deployments/${depId}/status`)
+      .set('Authorization', `Bearer ${approverToken}`)
+      .send({ status: 'pending' });
+    expect(approverReview.status).toBe(403);
+    expect(approverReview.body.error.message).toBe(
+      'Only peer developers can review this deployment'
+    );
+
+    // Second developer forwards the review (peer_review -> pending)
+    const forward = await request(app)
+      .patch(`/api/deployments/${depId}/status`)
+      .set('Authorization', `Bearer ${dev2Token}`)
+      .send({ status: 'pending' });
+    expect(forward.status).toBe(200);
+    expect(forward.body.deployment.status).toBe('pending');
+    expect(forward.body.deployment.peerReviewedBy).toBeDefined();
+    expect(forward.body.deployment.peerReviewedBy.name).toBe('Dev Two');
+    expect(forward.body.deployment.peerReviewedBy.email).toBeUndefined();
+
+    // Approver can then approve the deployment
+    const approved = await request(app)
+      .patch(`/api/deployments/${depId}/status`)
+      .set('Authorization', `Bearer ${approverToken}`)
+      .send({ status: 'approved' });
+    expect(approved.status).toBe(200);
+    expect(approved.body.deployment.status).toBe('approved');
+    expect(approved.body.deployment.approvedBy.name).toBe('Approver User');
+    expect(approved.body.deployment.approvedBy.email).toBeUndefined();
+  });
+
+  test('blocks approver from approving their own deployment request', async () => {
+    const svc = await request(app)
+      .post('/api/services')
+      .set('Authorization', `Bearer ${approverToken}`)
+      .send({ name: 'Billing', owner: 'Payments', tier: 'critical' });
+
+    const created = await request(app)
+      .post('/api/deployments')
+      .set('Authorization', `Bearer ${approverToken}`)
+      .send({
+        serviceId: svc.body.service._id,
+        version: 'v3.1.0',
+      });
+
+    expect(created.status).toBe(201);
+    expect(created.body.deployment.status).toBe('pending');
+
+    const selfApprove = await request(app)
+      .patch(`/api/deployments/${created.body.deployment._id}/status`)
+      .set('Authorization', `Bearer ${approverToken}`)
+      .send({ status: 'approved' });
+
+    expect(selfApprove.status).toBe(403);
+  });
+
   test('auto-approves low-risk service deployments', async () => {
     const svc = await request(app)
       .post('/api/services')
@@ -106,7 +206,8 @@ describe('Deployments & Approval Gates API', () => {
       .send({ status: 'approved' });
     expect(approved.status).toBe(200);
     expect(approved.body.deployment.status).toBe('approved');
-    expect(approved.body.deployment.approvedBy.email).toBe('approver@blastradius.test');
+    expect(approved.body.deployment.approvedBy.name).toBe('Approver User');
+    expect(approved.body.deployment.approvedBy.email).toBeUndefined();
 
     // Deploy and roll back
     const deployed = await request(app)
@@ -130,30 +231,5 @@ describe('Deployments & Approval Gates API', () => {
       .delete(`/api/services/${svc.body.service._id}`)
       .set('Authorization', `Bearer ${devToken}`);
     expect(deleteBlocked.status).toBe(409);
-  });
-
-  test('blocks approver from approving their own deployment request', async () => {
-    const svc = await request(app)
-      .post('/api/services')
-      .set('Authorization', `Bearer ${approverToken}`)
-      .send({ name: 'Billing', owner: 'Payments', tier: 'critical' });
-
-    const created = await request(app)
-      .post('/api/deployments')
-      .set('Authorization', `Bearer ${approverToken}`)
-      .send({
-        serviceId: svc.body.service._id,
-        version: 'v3.1.0',
-      });
-
-    expect(created.status).toBe(201);
-    expect(created.body.deployment.status).toBe('pending');
-
-    const selfApprove = await request(app)
-      .patch(`/api/deployments/${created.body.deployment._id}/status`)
-      .set('Authorization', `Bearer ${approverToken}`)
-      .send({ status: 'approved' });
-
-    expect(selfApprove.status).toBe(403);
   });
 });

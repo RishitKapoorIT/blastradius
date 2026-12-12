@@ -17,6 +17,7 @@ export function ServiceDetailPage() {
 
   const [version, setVersion] = useState('');
   const [summary, setSummary] = useState('');
+  const [reviewMode, setReviewMode] = useState('approver');
   const [deploying, setDeploying] = useState(false);
   const [deployMsg, setDeployMsg] = useState('');
 
@@ -54,6 +55,7 @@ export function ServiceDetailPage() {
         serviceId: id,
         version,
         summary,
+        reviewMode,
       });
       setVersion('');
       setSummary('');
@@ -181,7 +183,7 @@ export function ServiceDetailPage() {
       {isDeveloper ? (
         <form className="card stack" onSubmit={handleRequestDeployment}>
           <h2 style={{ margin: 0, fontSize: '1.1rem' }}>Request Deployment</h2>
-          <div className="grid-2">
+          <div className="grid-3">
             <div className="field">
               <label htmlFor="dep-version">Version</label>
               <input
@@ -192,6 +194,18 @@ export function ServiceDetailPage() {
                 onChange={(e) => setVersion(e.target.value)}
                 placeholder="v1.4.0"
               />
+            </div>
+            <div className="field">
+              <label htmlFor="dep-mode">Approval Routing</label>
+              <select
+                id="dep-mode"
+                className="select"
+                value={reviewMode}
+                onChange={(e) => setReviewMode(e.target.value)}
+              >
+                <option value="approver">Direct to Approver</option>
+                <option value="peer_first">Peer Developer Check First</option>
+              </select>
             </div>
             <div className="field">
               <label htmlFor="dep-summary">Change Summary</label>
@@ -210,9 +224,11 @@ export function ServiceDetailPage() {
               {deploying ? 'Submitting...' : 'Submit Deployment Request'}
             </button>
             <span className="muted" style={{ fontSize: '0.85rem' }}>
-              {impact?.level === 'low'
-                ? 'Low risk: will be auto-approved.'
-                : 'Medium/High risk: requires an approver before deployment.'}
+              {reviewMode === 'peer_first'
+                ? 'Starts in Peer Review so another developer checks it before going to an Approver.'
+                : impact?.level === 'low'
+                  ? 'Low risk: will be auto-approved.'
+                  : 'Medium/High risk: requires an approver before deployment.'}
             </span>
           </div>
         </form>

@@ -42,6 +42,15 @@ const deploymentSchema = new mongoose.Schema(
       ref: 'User',
       required: true,
     },
+    peerReviewedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+    },
+    peerReviewedAt: {
+      type: Date,
+      default: null,
+    },
     approvedBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
@@ -61,7 +70,7 @@ const deploymentSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ['pending', 'approved', 'rejected', 'deployed', 'rolled_back'],
+      enum: ['peer_review', 'pending', 'approved', 'rejected', 'deployed', 'rolled_back'],
       required: true,
     },
     impact: {

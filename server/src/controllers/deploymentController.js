@@ -4,6 +4,7 @@ import { Service } from '../models/Service.js';
 import { calculateImpact } from '../services/impact.js';
 
 const ALLOWED_TRANSITIONS = {
+  peer_review: ['pending', 'rejected'],
   pending: ['approved', 'rejected'],
   approved: ['deployed'],
   deployed: ['rolled_back'],
@@ -11,7 +12,14 @@ const ALLOWED_TRANSITIONS = {
   rolled_back: [],
 };
 
-const VALID_STATUSES = ['pending', 'approved', 'rejected', 'deployed', 'rolled_back'];
+const VALID_STATUSES = [
+  'peer_review',
+  'pending',
+  'approved',
+  'rejected',
+  'deployed',
+  'rolled_back',
+];
 
 function httpError(status, message, details = []) {
   const err = new Error(message);
@@ -23,8 +31,9 @@ function httpError(status, message, details = []) {
 function populateDeployment(query) {
   return query
     .populate('service', 'name tier owner')
-    .populate('requestedBy', 'name email role')
-    .populate('approvedBy', 'name email role');
+    .populate('requestedBy', 'name role')
+    .populate('peerReviewedBy', 'name role')
+    .populate('approvedBy', 'name role');
 }
 
 function toImpactSnapshot(impact) {
@@ -64,7 +73,7 @@ export async function listDeployments(req, res, next) {
 
 export async function createDeployment(req, res, next) {
   try {
-    const { serviceId, version, summary } = req.body;
+    const { serviceId, version, summary, reviewMode } = req.body;
 
     const allServices = await Service.find()
       .select('_id name tier owner dependsOn')
@@ -75,7 +84,12 @@ export async function createDeployment(req, res, next) {
       return next(httpError(404, 'Service not found'));
     }
 
-    const initialStatus = impact.level === 'low' ? 'approved' : 'pending';
+    const initialStatus =
+      reviewMode === 'peer_first'
+        ? 'peer_review'
+        : impact.level === 'low'
+          ? 'approved'
+          : 'pending';
 
     const created = await Deployment.create({
       service: serviceId,
@@ -118,7 +132,18 @@ export async function updateDeploymentStatus(req, res, next) {
       );
     }
 
-    if (nextStatus === 'approved' || nextStatus === 'rejected') {
+    if (deployment.status === 'peer_review') {
+      if (req.user.role !== 'developer') {
+        return next(httpError(403, 'Only peer developers can review this deployment'));
+      }
+      if (deployment.requestedBy.toString() === req.user._id.toString()) {
+        return next(
+          httpError(403, 'Requesters cannot peer-review their own deployment')
+        );
+      }
+      deployment.peerReviewedBy = req.user._id;
+      deployment.peerReviewedAt = new Date();
+    } else if (nextStatus === 'approved' || nextStatus === 'rejected') {
       if (req.user.role !== 'approver') {
         return next(httpError(403, 'Only approvers can approve or reject deployments'));
       }
@@ -130,6 +155,15 @@ export async function updateDeploymentStatus(req, res, next) {
       deployment.approvedBy = req.user._id;
       if (nextStatus === 'approved') {
         deployment.approvedAt = new Date();
+      }
+    }
+
+    if (nextStatus === 'deployed' || nextStatus === 'rolled_back') {
+      const isRequester = deployment.requestedBy.toString() === req.user._id.toString();
+      if (req.user.role !== 'approver' && !isRequester) {
+        return next(
+          httpError(403, 'Only the requester or an approver can deploy or roll back')
+        );
       }
     }
 

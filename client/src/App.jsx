@@ -2,6 +2,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext.jsx';
 import { Layout } from './components/Layout.jsx';
 import { LoginPage } from './pages/LoginPage.jsx';
+import { WelcomePage } from './pages/WelcomePage.jsx';
 import { OverviewPage } from './pages/OverviewPage.jsx';
 import { ServicesPage } from './pages/ServicesPage.jsx';
 import { ServiceDetailPage } from './pages/ServiceDetailPage.jsx';
@@ -21,12 +22,29 @@ function ProtectedRoute({ children }) {
   return children;
 }
 
+function HomeGate() {
+  const { user, loading } = useAuth();
+
+  if (loading) {
+    return <div className="container muted">Loading session...</div>;
+  }
+
+  if (!user) {
+    return <WelcomePage />;
+  }
+
+  return <Layout />;
+}
+
 export default function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
+          <Route element={<HomeGate />}>
+            <Route path="/" element={<OverviewPage />} />
+          </Route>
           <Route
             element={
               <ProtectedRoute>
@@ -34,7 +52,6 @@ export default function App() {
               </ProtectedRoute>
             }
           >
-            <Route path="/" element={<OverviewPage />} />
             <Route path="/services" element={<ServicesPage />} />
             <Route path="/services/:id" element={<ServiceDetailPage />} />
             <Route path="/deployments" element={<DeploymentsPage />} />
