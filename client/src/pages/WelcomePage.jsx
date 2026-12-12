@@ -137,7 +137,7 @@ export function WelcomePage() {
     <div className="app-shell">
       <header className="topbar">
         <Link to="/" className="topbar-brand">
-          <span className="brand-dot" aria-hidden="true" />
+          <img src="/logo.png" alt="BlastRadius" className="brand-logo" />
           <span>BlastRadius</span>
         </Link>
         <div className="row">

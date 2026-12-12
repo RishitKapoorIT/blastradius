@@ -45,6 +45,7 @@ export function OverviewPage() {
   const isApprover = user?.role === 'approver';
   const criticalCount = services.filter((s) => s.tier === 'critical').length;
   const pendingList = deployments.filter((d) => d.status === 'pending');
+  const actionableReviews = pendingList.filter((d) => d.requestedBy?._id !== user?.id);
   const deployedCount = deployments.filter((d) => d.status === 'deployed').length;
   const recentDeployments = deployments.slice(0, 5);
 
@@ -76,7 +77,7 @@ export function OverviewPage() {
           </Link>
           <Link to="/deployments" className="btn btn-primary">
             {isApprover
-              ? `Review Queue (${pendingList.length})`
+              ? `Review Queue (${actionableReviews.length})`
               : 'View Deployments'}
           </Link>
         </div>

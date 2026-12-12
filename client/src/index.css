@@ -90,6 +90,15 @@ code,
   display: inline-block;
 }
 
+.brand-logo {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  object-fit: cover;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
 .nav-links {
   display: flex;
   align-items: center;

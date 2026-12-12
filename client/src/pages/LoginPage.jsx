@@ -38,7 +38,7 @@ export function LoginPage() {
       <div className="card auth-card stack">
         <div>
           <div className="row" style={{ gap: '0.5rem' }}>
-            <span className="brand-dot" aria-hidden="true" />
+            <img src="/logo.png" alt="BlastRadius" className="brand-logo" />
             <h1 className="page-title">BlastRadius</h1>
           </div>
           <p className="muted" style={{ margin: '0.3rem 0 0', fontSize: '0.92rem' }}>

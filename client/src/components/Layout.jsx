@@ -9,7 +9,7 @@ export function Layout() {
       <header className="topbar">
         <div className="row">
           <NavLink to="/" className="topbar-brand">
-            <span className="brand-dot" aria-hidden="true" />
+            <img src="/logo.png" alt="BlastRadius" className="brand-logo" />
             <span>BlastRadius</span>
           </NavLink>
           <nav className="nav-links" aria-label="Main navigation">
