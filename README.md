@@ -199,6 +199,11 @@ npm test
 ### Approver Deployments & Full Audit Export
 ![Approver Deployments](docs/screenshots/08-approver-deployments.png)
 
+### Code0 Workspace Views (Module Graph & Git Tree)
+| Code0 Module Dependency Graph | Code0 Git Tree |
+| :---: | :---: |
+| ![Code0 Module Graph](docs/screenshots/09-code0-graph.png) | ![Code0 Git Tree](docs/screenshots/10-code0-git-tree.png) |
+
 ---
 
 ## AI Development Experience (Code0)
