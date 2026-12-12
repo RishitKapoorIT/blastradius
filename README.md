@@ -179,7 +179,25 @@ npm test
   - Developer: `dev@blastradius.dev`
   - Approver: `approver@blastradius.dev`
 
-> Add screenshots of the Overview dashboard, Services table, Service Impact view, and Deployments approval workflow here before final submission.
+### Welcome Page & Interactive Local Demo
+![Welcome Page and Local Demo](docs/screenshots/01-welcome-demo.jpg)
+
+### Developer Workflow
+| Overview | Services Catalog |
+| :---: | :---: |
+| ![Developer Overview](docs/screenshots/02-developer-overview.png) | ![Developer Services](docs/screenshots/03-developer-services.png) |
+
+| Service Impact & Deployment Request | Developer Deployments & My CSV/PDF Export |
+| :---: | :---: |
+| ![Service Impact](docs/screenshots/04-service-impact.png) | ![Developer Deployments](docs/screenshots/05-developer-deployments.png) |
+
+### Approver Workflow
+| Approver Overview | Read-Only Services Catalog |
+| :---: | :---: |
+| ![Approver Overview](docs/screenshots/06-approver-overview.png) | ![Approver Services](docs/screenshots/07-approver-services.png) |
+
+### Approver Deployments & Full Audit Export
+![Approver Deployments](docs/screenshots/08-approver-deployments.png)
 
 ---
 
